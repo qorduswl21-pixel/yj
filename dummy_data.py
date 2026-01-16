@@ -1,6 +1,7 @@
 import pandas as pd
 import random
 from datetime import datetime, timedelta
+from worknet_taxonomy import map_job_to_worknet
 
 COMPANIES = [
     "테크스타트", "데이터랩스", "AI솔루션즈", "스마트애널리틱스", "빅데이터코리아",
@@ -109,13 +110,19 @@ def generate_dummy_data(n: int = 40) -> pd.DataFrame:
         posted_date = (base_date - timedelta(days=random.randint(0, 30))).strftime("%Y-%m-%d")
         job_description = generate_job_description(role_type)
         
+        worknet_info = map_job_to_worknet(job_title, job_description)
+        
         data.append({
             "job_id": f"JOB{i+1:03d}",
             "company_name": company,
             "job_title": job_title,
             "posted_date": posted_date,
             "job_description": job_description,
-            "role_type": role_type
+            "role_type": role_type,
+            "worknet_category_id": worknet_info["category_id"],
+            "worknet_category_name": worknet_info["category_name"],
+            "worknet_main": worknet_info["main_category"],
+            "worknet_sub": worknet_info["sub_category"]
         })
     
     return pd.DataFrame(data)
@@ -125,3 +132,4 @@ if __name__ == "__main__":
     df = generate_dummy_data(40)
     print(df.head())
     print(f"\nTotal: {len(df)} jobs")
+    print(f"\nWorknet categories: {df['worknet_category_name'].unique()}")

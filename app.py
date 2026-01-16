@@ -11,6 +11,12 @@ from similarity import (
     get_tech_frequency,
     get_pca_projection
 )
+from worknet_taxonomy import (
+    get_main_categories,
+    get_subcategories,
+    get_all_subcategory_options,
+    WORKNET_TAXONOMY
+)
 
 st.set_page_config(
     page_title="채용공고 역량 기반 유사도 분석 PoC",
@@ -32,11 +38,39 @@ if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
 if "tfidf_matrix" not in st.session_state:
     st.session_state.tfidf_matrix = None
+if "filtered_data" not in st.session_state:
+    st.session_state.filtered_data = None
 
 left_col, right_col = st.columns([1, 2])
 
 with left_col:
     st.subheader("📥 입력 (Input)")
+    
+    st.markdown("---")
+    st.markdown("#### 🔍 STEP 1: 탐색 범위 설정")
+    st.caption("워크넷 직무 분류를 활용하여 분석할 공고 범위를 지정합니다.")
+    
+    main_categories = get_main_categories()
+    selected_main = st.selectbox(
+        "워크넷 대분류",
+        options=["전체"] + main_categories,
+        index=0,
+        help="워크넷 직무 분류는 '탐색 범위'로만 사용됩니다. 유사도 판단에는 영향을 주지 않습니다."
+    )
+    
+    if selected_main != "전체":
+        subcategories = get_subcategories(selected_main)
+        selected_sub = st.selectbox(
+            "워크넷 중분류",
+            options=["전체"] + subcategories,
+            index=0
+        )
+    else:
+        selected_sub = "전체"
+    
+    st.markdown("---")
+    st.markdown("#### 📝 STEP 2: 분석 설정")
+    st.caption("검색할 직무명과 비교 알고리즘을 선택합니다.")
     
     query_title = st.text_input(
         "검색 직무명",
@@ -46,8 +80,8 @@ with left_col:
     
     query_text = st.text_area(
         "공고 텍스트 (선택)",
-        placeholder="분석할 채용 공고 텍스트를 붙여넣으세요. 비워두면 더미 데이터의 첫 번째 공고를 사용합니다.",
-        height=150
+        placeholder="분석할 채용 공고 텍스트를 붙여넣으세요. 비워두면 필터된 데이터의 첫 번째 공고를 사용합니다.",
+        height=120
     )
     
     st.markdown("**비교 알고리즘 선택:**")
@@ -67,12 +101,17 @@ with left_col:
         help="공고 전체 텍스트의 단어 빈도 기반 유사도 계산"
     )
     
+    st.markdown("---")
+    st.markdown("#### ▶️ STEP 3: 실행")
+    st.caption("더미 데이터를 생성하고 분석을 실행합니다.")
+    
     col1, col2 = st.columns(2)
     
     with col1:
         if st.button("🎲 더미데이터 생성", use_container_width=True):
             st.session_state.dummy_data = generate_dummy_data(40)
             st.session_state.analysis_result = None
+            st.session_state.filtered_data = None
             st.success("40개의 더미 채용공고가 생성되었습니다!")
     
     with col2:
@@ -82,30 +121,50 @@ with left_col:
             elif not (use_baseline or use_rule or use_tfidf):
                 st.error("최소 하나의 알고리즘을 선택해주세요.")
             else:
-                df = st.session_state.dummy_data
+                df = st.session_state.dummy_data.copy()
                 
-                if query_text.strip():
-                    query_desc = query_text.strip()
+                if selected_main != "전체":
+                    df = df[df["worknet_main"] == selected_main]
+                    if selected_sub != "전체":
+                        df = df[df["worknet_sub"] == selected_sub]
+                
+                if len(df) == 0:
+                    st.error("선택한 직무군에 해당하는 공고가 없습니다.")
                 else:
-                    query_desc = df.iloc[0]["job_description"]
-                
-                with st.spinner("분석 중..."):
-                    result_df, tfidf_matrix = calculate_all_similarities(
-                        df, query_desc, query_title
-                    )
-                    st.session_state.analysis_result = result_df
-                    st.session_state.tfidf_matrix = tfidf_matrix
-                    st.session_state.query_desc = query_desc
-                    st.session_state.query_title = query_title
-                
-                st.success("분석이 완료되었습니다!")
+                    st.session_state.filtered_data = df
+                    
+                    if query_text.strip():
+                        query_desc = query_text.strip()
+                    else:
+                        query_desc = df.iloc[0]["job_description"]
+                    
+                    with st.spinner("분석 중..."):
+                        result_df, tfidf_matrix = calculate_all_similarities(
+                            df.reset_index(drop=True), query_desc, query_title
+                        )
+                        st.session_state.analysis_result = result_df
+                        st.session_state.tfidf_matrix = tfidf_matrix
+                        st.session_state.query_desc = query_desc
+                        st.session_state.query_title = query_title
+                        st.session_state.selected_worknet = f"{selected_main}" if selected_sub == "전체" else f"{selected_main} > {selected_sub}"
+                    
+                    st.success("분석이 완료되었습니다!")
     
     if st.session_state.dummy_data is not None:
         st.markdown("---")
         st.subheader("📋 생성된 더미 데이터")
+        
+        display_df = st.session_state.dummy_data
+        if selected_main != "전체":
+            display_df = display_df[display_df["worknet_main"] == selected_main]
+            if selected_sub != "전체":
+                display_df = display_df[display_df["worknet_sub"] == selected_sub]
+        
+        st.caption(f"📌 선택된 범위 내 공고 수: **{len(display_df)}개** / 전체 {len(st.session_state.dummy_data)}개")
+        
         st.dataframe(
-            st.session_state.dummy_data[["job_id", "company_name", "job_title", "posted_date"]],
-            height=200,
+            display_df[["job_id", "company_name", "job_title", "worknet_category_name"]],
+            height=180,
             use_container_width=True
         )
 
@@ -115,8 +174,28 @@ with right_col:
     if st.session_state.analysis_result is not None:
         result_df = st.session_state.analysis_result
         query_title_used = st.session_state.get("query_title", "데이터 분석가")
+        selected_worknet = st.session_state.get("selected_worknet", "전체")
+        
+        st.markdown(
+            """
+            <div style="
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+            ">
+                <h4 style="color: white; margin: 0 0 10px 0;">🏗️ 레이어 역할 선언</h4>
+                <p style="color: white; margin: 0; font-size: 14px;">
+                    <strong>① 워크넷 직무 분류</strong>: 탐색을 위한 상위 구조(필터/범위)로만 사용<br>
+                    <strong>② 유사도 판단</strong>: 공고 텍스트 기반 역량으로만 수행 (워크넷 분류는 정답 라벨 아님)
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
         
         st.markdown("## 🎯 PoC 검증 요약")
+        st.caption(f"📍 분석 범위: **{selected_worknet}** | 분석 공고 수: **{len(result_df)}개**")
         st.markdown("---")
         
         baseline_top10 = set(result_df.nlargest(10, "title_similarity")["job_id"].tolist())
@@ -200,8 +279,10 @@ with right_col:
         with tab1:
             st.markdown("### 알고리즘별 Top-10 유사 공고 비교")
             st.warning(
-                "⚠️ **Baseline(직무명 기반)의 한계**: 직무명 문자열만 비교하므로, "
-                "실제 업무 내용이나 요구 역량의 차이를 전혀 반영하지 못합니다."
+                "⚠️ **Baseline(직무명 기반)의 근본적 한계**: "
+                "직무명 문자열만 비교하므로, **동일 직무명 내에서는 순위를 매길 수 없습니다.** "
+                "같은 직무명을 가진 공고들은 모두 동일한 유사도(1.0)를 가지며, "
+                "이는 분류 수준의 기준일 뿐 세부적인 유사도 판단이 불가능합니다."
             )
             
             algo_cols = st.columns(3)
@@ -209,7 +290,7 @@ with right_col:
             if use_baseline:
                 with algo_cols[0]:
                     st.markdown("**❌ Baseline (직무명)**")
-                    st.caption("직무명만 비교 — 업무 내용 무시")
+                    st.caption("직무명만 비교 — 내부 순위 생성 불가")
                     baseline_top = result_df.nlargest(10, "title_similarity")[
                         ["company_name", "job_title", "title_similarity"]
                     ].reset_index(drop=True)
@@ -220,7 +301,7 @@ with right_col:
             if use_rule:
                 with algo_cols[1]:
                     st.markdown("**✅ Rule-based (역량 기반)**")
-                    st.caption("기술 스택 기반 — 실제 업무 반영")
+                    st.caption("기술 스택 기반 — 세부 순위 생성 가능")
                     rule_top = result_df.nlargest(10, "rule_similarity")[
                         ["company_name", "job_title", "rule_similarity", "common_techs"]
                     ].reset_index(drop=True)
@@ -398,6 +479,9 @@ with right_col:
                         st.write(", ".join(techs))
                     else:
                         st.write("-")
+                    
+                    st.markdown("**🏷️ 워크넷 분류 (탐색용)**")
+                    st.caption(f"{job_row.get('worknet_category_name', 'N/A')}")
                 
                 with detail_col2:
                     st.markdown("**📋 Action-Object-Tool 구조**")
@@ -435,17 +519,36 @@ with right_col:
         st.markdown(
             """
             <div style="
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+            ">
+                <h4 style="color: white; margin: 0 0 10px 0;">🏗️ 레이어 역할 선언</h4>
+                <p style="color: white; margin: 0; font-size: 14px;">
+                    <strong>① 워크넷 직무 분류</strong>: 탐색을 위한 상위 구조(필터/범위)로만 사용<br>
+                    <strong>② 유사도 판단</strong>: 공고 텍스트 기반 역량으로만 수행 (워크넷 분류는 정답 라벨 아님)
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+        
+        st.markdown(
+            """
+            <div style="
                 background-color: #f0f2f6;
                 padding: 50px;
                 border-radius: 10px;
                 text-align: center;
-                margin: 50px 0;
+                margin: 20px 0;
             ">
                 <h3>👈 왼쪽 패널에서 시작하세요</h3>
-                <p><strong>2단계로 간단하게 분석할 수 있습니다:</strong></p>
-                <ol style="text-align: left; max-width: 400px; margin: 0 auto;">
-                    <li><strong>더미데이터 생성</strong> 버튼 클릭</li>
-                    <li><strong>분석 실행</strong> 버튼 클릭</li>
+                <p><strong>3단계로 분석을 진행합니다:</strong></p>
+                <ol style="text-align: left; max-width: 500px; margin: 0 auto;">
+                    <li><strong>STEP 1</strong>: 워크넷 직무군 선택 (탐색 범위 설정)</li>
+                    <li><strong>STEP 2</strong>: 검색 직무명 및 알고리즘 선택</li>
+                    <li><strong>STEP 3</strong>: 더미데이터 생성 → 분석 실행</li>
                 </ol>
                 <p style="margin-top: 20px; color: #666;">
                     결과 화면에서 <strong>직무명 기반 vs 역량 기반</strong>의<br>
@@ -459,5 +562,6 @@ with right_col:
 st.markdown("---")
 st.caption(
     "PoC 한계: 본 데모는 더미 데이터(40개)를 사용하며, 실제 채용 시장의 다양성을 충분히 반영하지 못할 수 있습니다. "
+    "워크넷 분류는 PoC용 더미 taxonomy이며, 실제 워크넷 API와 연동되지 않습니다. "
     "LLM 기반 분석은 본 PoC 범위에 포함되지 않습니다."
 )
