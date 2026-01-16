@@ -1,0 +1,82 @@
+너는 Streamlit 기반 웹앱(app.py)의 UI 디자인(스타일/배치/텍스트)만 개선한다.
+기능/데이터/모델/알고리즘/시각화 계산 로직은 변경하지 않는다.
+
+목표:
+- 평가자가 30초 안에 핵심 메시지
+  “직무명보다 공고 텍스트(역량)가 업무 유사성을 더 잘 설명한다”
+  를 한눈에 이해하도록 “결론(KPI) → 증거(Top-K) → 근거(차트/상세)” 정보 위계를 강화한다.
+- 과한 애니메이션/화려한 효과 없이 절제된 전문 디자인.
+
+현재 코드 사실:
+- 메인 파일: app.py
+- 유사도 컬럼: title_similarity(직무명 baseline), rule_similarity, tfidf_similarity
+- Top-10: baseline_top10, rule_top10, tfidf_top10
+- 분산: baseline_variance, rule_variance
+- KPI 출력 컬럼: kpi_col1, kpi_col2, kpi_col3
+
+금지:
+- 계산 로직 변경 금지(유사도 산출/Top-10 산출/분산 산출 변경 금지)
+- 새 모델/외부 API/로그인/저장/크롤링/데이터 확장 금지
+
+허용:
+- Streamlit 레이아웃(컨테이너/컬럼/탭) 소폭 조정
+- CSS 주입(st.markdown + unsafe_allow_html=True)으로 카드/배지/테이블 스타일링
+- “해석 1줄” 문구 추가
+
+반드시 적용할 UI 변경(우선순위):
+
+1) 페이지 설정 + 상단 헤더 브랜딩
+- app.py 상단에 st.set_page_config(page_title="스킬루트", layout="wide") 설정
+- 화면 최상단에 헤더(커스텀 HTML/CSS) 추가:
+  - 제품명: "스킬루트"
+  - 부제: "원하는 직무의 요구 역량 한눈에 보기"
+  - 레이어 선언 배지 2개(칩):
+    • "탐색: 워크넷 직무"
+    • "판단: 공고 텍스트 역량"
+- 헤더는 배경/패딩/라운드/얕은 보더로 카드처럼 보이게. 과한 그래디언트/애니메이션 금지.
+
+2) Output 최상단 KPI 영역 강화 (kpi_col1~3 위치에 반영)
+- Output 컬럼의 가장 위에 “KPI 요약 카드” 섹션을 두고, 기존 kpi_col1~kpi_col3를 유지하되 st.metric을 사용해 아래처럼 표시:
+  kpi_col1: “Top-10 교체율 (Baseline vs Rule)”
+  kpi_col2: “Top-10 교체율 (Baseline vs TF-IDF)”
+  kpi_col3: “동일 직무명 내 분산 (Baseline vs Rule)”
+- 교체율 계산은 ‘새로운 모델’이 아니라, 이미 계산된 baseline_top10/rule_top10/tfidf_top10의 공고 ID(또는 공고 식별 컬럼)를 기준으로 overlap 크기로 계산해라.
+  예: overlap = set(baseline_top10[idcol]) & set(rule_top10[idcol])
+      swap_rate = 1 - len(overlap)/10
+- 만약 공고 식별 컬럼이 없다면, result_df의 index를 식별자로 사용하거나, (회사명+공고명) 조합으로 임시 키를 만들어라.
+  단, 데이터/로직 확장 없이 “식별을 위한 최소 키”만 만들 것.
+- 분산 metric은 baseline_variance, rule_variance를 그대로 사용하여 비교 문구를 넣어라.
+- KPI 섹션 바로 아래에 st.info(또는 강조 박스)로 결론 한 줄을 고정:
+  "직무명만으로는 구분되지 않는 업무 차이가 역량 기반 비교에서 드러납니다."
+- KPI 카드 아래에 아주 짧은 캡션 2줄을 추가:
+  • "탐색(워크넷)은 범위를 정하고, 판단(역량)은 유사도를 계산합니다."
+  • "Baseline은 동일 직무명 내부 순위를 만들기 어렵습니다."
+
+3) Input 영역 Step 카드화 + 버튼 위계
+- 좌측 입력(탐색범위/직무명/공고텍스트/알고리즘 선택/실행)을 STEP 1~3 카드로 시각적으로 분리:
+  - 카드 배경/패딩/보더/섹션 타이틀 스타일 통일
+- 실행 버튼은 Primary처럼(강조), 더미데이터 생성 버튼은 Secondary처럼(덜 강조)
+- “선택된 범위 내 공고 수” 같은 상태 텍스트는 배지(칩)로 보여주기
+
+4) Top-K 테이블/더미 테이블 가독성 개선(스타일만)
+- baseline_top10/rule_top10/tfidf_top10 결과를 보여주는 테이블은
+  pandas Styler로 헤더 강조/숫자 우측 정렬/Top-3 옅은 하이라이트 적용
+- 선택 범위 내 공고 수 / 전체 공고 수를 테이블 위에 배지로 표시
+- 테이블 내용/컬럼은 바꾸지 말고 “스타일만”
+
+5) 시각화 차트 아래 ‘해석 1줄’ 추가
+- 분포/PCA 등 차트가 렌더링되는 곳마다 차트 바로 아래 st.caption을 추가:
+  - "Baseline은 직무명이 같으면 차이를 설명하기 어렵습니다."
+  - "역량 기반은 공고 간 업무/기술 차이를 분포/군집으로 드러냅니다."
+- 차트 생성 로직은 그대로 두고 텍스트만 추가
+
+구현 방식 지시:
+- app.py 상단에 CSS 블록을 st.markdown으로 주입해
+  헤더/카드/배지/섹션 타이틀/테이블 스타일을 통일해라.
+- 가능한 한 Streamlit 기본 컴포넌트(st.container, st.columns, st.metric, st.tabs, st.dataframe/st.table + Styler)를 활용하라.
+
+출력(응답) 형식:
+- app.py에서 변경한 구간을 섹션별로 요약
+- 추가한 CSS 내용
+- Top-10 교체율 계산에 사용한 식별 키(idcol)가 무엇인지 명시
+- 기능/알고리즘 로직은 변경하지 않았음을 명시
