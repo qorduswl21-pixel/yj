@@ -26,113 +26,156 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+:root {
+    --primary: #0F766E;
+    --tint-a: #F0FDFA;
+    --tint-b: #CCFBF1;
+    --accent: #F59E0B;
+    --text-dark: #1a1a1a;
+    --text-muted: #555;
+    --border-light: #e0e0e0;
+}
+
 /* 히어로 영역 */
 .hero-section {
-    background: linear-gradient(135deg, #1e3a5f 0%, #3498db 100%);
-    padding: 28px 32px;
-    border-radius: 12px;
-    margin-bottom: 24px;
+    background: linear-gradient(135deg, var(--tint-a) 0%, var(--tint-b) 100%);
+    padding: 24px 28px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    border: 1px solid #d1fae5;
 }
 .hero-title {
-    color: #ffffff;
-    font-size: 2rem;
+    color: var(--text-dark);
+    font-size: 1.9rem;
     font-weight: 700;
-    margin: 0 0 4px 0;
+    margin: 0 0 6px 0;
 }
 .hero-subtitle {
-    color: rgba(255,255,255,0.85);
-    font-size: 1.05rem;
-    margin: 0 0 16px 0;
+    color: var(--text-muted);
+    font-size: 1rem;
+    margin: 0 0 14px 0;
 }
 .hero-badges {
     display: flex;
     gap: 10px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
 }
 .hero-badge {
-    background: rgba(255,255,255,0.15);
-    border: 1px solid rgba(255,255,255,0.3);
-    color: #ffffff;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 0.85rem;
+    background: #ffffff;
+    border: 1.5px solid var(--primary);
+    color: var(--primary);
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    font-weight: 500;
 }
 .hero-message {
-    background: rgba(243,156,18,0.15);
-    border-left: 3px solid #f39c12;
+    background: #fffbeb;
+    border-left: 3px solid var(--accent);
     padding: 10px 14px;
     border-radius: 0 8px 8px 0;
-    color: #ffffff;
+    color: #92400e;
     font-weight: 500;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
 }
 
 /* 스텝 카드 스타일 */
 .step-card {
-    background: #fafafa;
-    border: 1px solid #e8e8e8;
+    background: #ffffff;
+    border: 1px solid var(--border-light);
     border-radius: 10px;
-    padding: 14px;
-    margin-bottom: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
 }
 .step-title {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: #333;
-    margin-bottom: 8px;
-}
-.step-caption {
-    font-size: 0.8rem;
-    color: #666;
+    color: var(--text-dark);
     margin-bottom: 6px;
 }
+.step-caption {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin: 0;
+}
 
-/* KPI 카드 스타일 */
+/* KPI 섹션 */
 .kpi-section {
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border: 1px solid #dee2e6;
+    background: var(--tint-a);
+    border: 1px solid #d1fae5;
     border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
 }
 .kpi-header {
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 600;
-    color: #212529;
-    margin-bottom: 16px;
+    color: var(--text-dark);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.kpi-header::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 16px;
+    background: var(--primary);
+    border-radius: 2px;
 }
 
 /* 결론 박스 */
 .conclusion-box {
-    background: #e8f4fd;
-    border-left: 4px solid #1976d2;
-    padding: 12px 16px;
+    background: var(--tint-a);
+    border-left: 4px solid var(--primary);
+    padding: 12px 14px;
     border-radius: 0 8px 8px 0;
     margin: 12px 0;
 }
 .conclusion-box p {
     margin: 0;
-    color: #0d47a1;
+    color: var(--primary);
     font-weight: 500;
+    font-size: 0.9rem;
 }
 
 /* 상태 배지 */
 .status-badge {
     display: inline-block;
     padding: 4px 10px;
-    background: #fff3e0;
-    color: #e65100;
+    background: var(--tint-b);
+    color: var(--primary);
     border-radius: 12px;
     font-size: 0.8rem;
     font-weight: 500;
-    border: 1px solid #ffe0b2;
 }
 
 /* 캡션 스타일 */
 .layer-caption {
-    font-size: 0.82rem;
-    color: #666;
+    font-size: 0.8rem;
+    color: var(--text-muted);
     line-height: 1.5;
+}
+
+/* 테이블 컨테이너 */
+.table-container {
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+/* Streamlit 버튼 스타일 오버라이드 */
+div[data-testid="stButton"] > button[kind="primary"] {
+    background-color: var(--primary) !important;
+    border-color: var(--primary) !important;
+}
+div[data-testid="stButton"] > button[kind="secondary"] {
+    background-color: #ffffff !important;
+    border-color: var(--border-light) !important;
+    color: var(--text-dark) !important;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -406,7 +449,7 @@ with right_col:
                     baseline_top.columns = ["회사", "직무", "유사도"]
                     
                     def highlight_top3(s):
-                        return ['background-color: #fff9c4' if i < 3 else '' for i in range(len(s))]
+                        return ['background-color: #F0FDFA' if i < 3 else '' for i in range(len(s))]
                     
                     styled_baseline = baseline_top.style.apply(highlight_top3).format({"유사도": "{:.2f}"})
                     st.dataframe(styled_baseline, use_container_width=True, height=380)
@@ -472,7 +515,7 @@ with right_col:
                 
                 if data_to_plot:
                     bp = ax.boxplot(data_to_plot, labels=labels, patch_artist=True)
-                    colors = ['#FF6B6B', '#4ECDC4', '#45B7D1']
+                    colors = ['#94a3b8', '#0F766E', '#0d9488']
                     for patch, color in zip(bp['boxes'], colors[:len(data_to_plot)]):
                         patch.set_facecolor(color)
                         patch.set_alpha(0.7)
@@ -499,10 +542,10 @@ with right_col:
                     
                     role_types = result_df["role_type"].unique()
                     colors_map = {
-                        "분석": "#FF6B6B",
-                        "리포팅": "#4ECDC4",
-                        "제품분석": "#45B7D1",
-                        "파이프라인": "#96CEB4"
+                        "분석": "#0F766E",
+                        "리포팅": "#14b8a6",
+                        "제품분석": "#0d9488",
+                        "파이프라인": "#5eead4"
                     }
                     
                     for role in role_types:
@@ -536,7 +579,7 @@ with right_col:
                 top_techs = dict(list(tech_freq.items())[:10])
                 
                 fig3, ax3 = plt.subplots(figsize=(10, 4))
-                bars = ax3.barh(list(top_techs.keys())[::-1], list(top_techs.values())[::-1], color='#45B7D1')
+                bars = ax3.barh(list(top_techs.keys())[::-1], list(top_techs.values())[::-1], color='#0F766E')
                 ax3.set_xlabel("Frequency")
                 ax3.set_title("Top 10 Tech Skills")
                 ax3.grid(axis='x', alpha=0.3)
