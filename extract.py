@@ -11,7 +11,7 @@ TECH_KEYWORDS = {
     "powerbi": "Power BI",
     "looker": "Looker",
     "google analytics": "Google Analytics",
-    "ga": "Google Analytics",
+    "ga4": "GA4",
     "amplitude": "Amplitude",
     "mixpanel": "Mixpanel",
     "redash": "Redash",
@@ -38,7 +38,43 @@ TECH_KEYWORDS = {
     "mongodb": "MongoDB",
     "aws": "AWS",
     "gcp": "GCP",
-    "azure": "Azure"
+    "azure": "Azure",
+    "java": "Java",
+    "node.js": "Node.js",
+    "nodejs": "Node.js",
+    "spring": "Spring",
+    "django": "Django",
+    "react": "React",
+    "vue.js": "Vue.js",
+    "vuejs": "Vue.js",
+    "typescript": "TypeScript",
+    "javascript": "JavaScript",
+    "next.js": "Next.js",
+    "nextjs": "Next.js",
+    "docker": "Docker",
+    "kubernetes": "Kubernetes",
+    "k8s": "Kubernetes",
+    "ci/cd": "CI/CD",
+    "terraform": "Terraform",
+    "jenkins": "Jenkins",
+    "restful api": "RESTful API",
+    "rest api": "RESTful API",
+    "api": "API",
+    "마이크로서비스": "마이크로서비스",
+    "google ads": "Google Ads",
+    "facebook ads": "Facebook Ads",
+    "네이버 광고": "네이버 광고",
+    "appsflyer": "AppsFlyer",
+    "braze": "Braze",
+    "figma": "Figma",
+    "adobe": "Adobe Creative",
+    "canva": "Canva",
+    "wordpress": "WordPress",
+    "이메일 마케팅": "이메일 마케팅",
+    "카카오 알림톡": "카카오 알림톡",
+    "roas": "ROAS",
+    "crm": "CRM",
+    "sns": "SNS"
 }
 
 TECH_WEIGHTS = {
@@ -50,6 +86,7 @@ TECH_WEIGHTS = {
     "Power BI": 1.3,
     "Looker": 1.2,
     "Google Analytics": 1.0,
+    "GA4": 1.0,
     "Amplitude": 1.2,
     "Mixpanel": 1.2,
     "Redash": 1.0,
@@ -70,17 +107,50 @@ TECH_WEIGHTS = {
     "MongoDB": 1.0,
     "AWS": 1.1,
     "GCP": 1.1,
-    "Azure": 1.1
+    "Azure": 1.1,
+    "Java": 1.4,
+    "Node.js": 1.4,
+    "Spring": 1.3,
+    "Django": 1.3,
+    "React": 1.4,
+    "Vue.js": 1.3,
+    "TypeScript": 1.3,
+    "JavaScript": 1.2,
+    "Next.js": 1.3,
+    "Docker": 1.4,
+    "Kubernetes": 1.5,
+    "CI/CD": 1.3,
+    "Terraform": 1.3,
+    "Jenkins": 1.2,
+    "RESTful API": 1.2,
+    "API": 1.0,
+    "마이크로서비스": 1.3,
+    "Google Ads": 1.3,
+    "Facebook Ads": 1.3,
+    "네이버 광고": 1.2,
+    "AppsFlyer": 1.2,
+    "Braze": 1.2,
+    "Figma": 1.1,
+    "Adobe Creative": 1.1,
+    "Canva": 0.9,
+    "WordPress": 1.0,
+    "이메일 마케팅": 1.1,
+    "카카오 알림톡": 1.1,
+    "ROAS": 1.2,
+    "CRM": 1.2,
+    "SNS": 1.0
 }
 
 ACTION_KEYWORDS = [
     "분석", "추출", "설계", "구축", "개발", "운영", "관리", "생성",
-    "모델링", "시각화", "자동화", "최적화", "측정", "예측", "도출"
+    "모델링", "시각화", "자동화", "최적화", "측정", "예측", "도출",
+    "기획", "실행", "배포", "통합", "협업"
 ]
 
 OBJECT_KEYWORDS = [
     "데이터", "지표", "대시보드", "리포트", "파이프라인", "시스템",
-    "유저", "고객", "매출", "전환율", "KPI", "성과", "트래픽"
+    "유저", "고객", "매출", "전환율", "KPI", "성과", "트래픽",
+    "서버", "API", "웹", "앱", "캠페인", "광고", "콘텐츠", "브랜드"
 ]
 
 
