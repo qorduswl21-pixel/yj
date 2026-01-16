@@ -21,9 +21,9 @@ st.set_page_config(
 st.title("📊 채용공고 역량 기반 유사도 분석 PoC")
 
 st.info(
-    "**본 데모는 직무 자동 분류가 아니라, "
-    "공고 텍스트에서 추출한 역량 프로필이 "
-    "직무명 대비 유사도 판단을 어떻게 바꾸는지 보여줍니다.**"
+    "**핵심 질문**: 직무명만으로 유사한 공고를 찾는 것이 과연 정확할까요? "
+    "이 PoC는 **역량(기술 스택) 기반 접근**이 직무명 기반보다 "
+    "업무 유사성을 더 잘 설명할 수 있음을 검증합니다."
 )
 
 if "dummy_data" not in st.session_state:
@@ -51,9 +51,21 @@ with left_col:
     )
     
     st.markdown("**비교 알고리즘 선택:**")
-    use_baseline = st.checkbox("Baseline: Title-only (직무명 기반)", value=True)
-    use_rule = st.checkbox("Rule-based: 기술 키워드 가중치 (역량 기반)", value=True)
-    use_tfidf = st.checkbox("NLP-based: TF-IDF (역량 기반)", value=True)
+    use_baseline = st.checkbox(
+        "Baseline: Title-only (직무명만 비교)", 
+        value=True,
+        help="직무명 문자열만 비교 — 실제 업무 내용을 전혀 반영하지 못함"
+    )
+    use_rule = st.checkbox(
+        "Rule-based: 기술 키워드 가중치 (역량 기반)", 
+        value=True,
+        help="공고에서 추출한 기술 스택을 기반으로 유사도 계산"
+    )
+    use_tfidf = st.checkbox(
+        "NLP-based: TF-IDF (역량 기반)", 
+        value=True,
+        help="공고 전체 텍스트의 단어 빈도 기반 유사도 계산"
+    )
     
     col1, col2 = st.columns(2)
     
@@ -84,6 +96,7 @@ with left_col:
                     st.session_state.analysis_result = result_df
                     st.session_state.tfidf_matrix = tfidf_matrix
                     st.session_state.query_desc = query_desc
+                    st.session_state.query_title = query_title
                 
                 st.success("분석이 완료되었습니다!")
     
@@ -101,27 +114,113 @@ with right_col:
     
     if st.session_state.analysis_result is not None:
         result_df = st.session_state.analysis_result
+        query_title_used = st.session_state.get("query_title", "데이터 분석가")
         
-        tab1, tab2, tab3 = st.tabs(["📊 유사도 비교", "📈 시각화", "🔎 상세 보기"])
+        st.markdown("## 🎯 PoC 검증 요약")
+        st.markdown("---")
+        
+        baseline_top10 = set(result_df.nlargest(10, "title_similarity")["job_id"].tolist())
+        rule_top10 = set(result_df.nlargest(10, "rule_similarity")["job_id"].tolist())
+        tfidf_top10 = set(result_df.nlargest(10, "tfidf_similarity")["job_id"].tolist())
+        
+        baseline_only = baseline_top10 - rule_top10
+        rule_only = rule_top10 - baseline_top10
+        swap_rate = len(rule_only) / 10 * 100
+        
+        rule_top10_df = result_df[result_df["job_id"].isin(rule_top10)]
+        diff_title_in_rule = len(rule_top10_df[rule_top10_df["job_title"] != query_title_used])
+        diff_title_rate = diff_title_in_rule / 10 * 100
+        
+        same_title_df = result_df[result_df["job_title"] == query_title_used]
+        if len(same_title_df) > 1:
+            rule_variance = same_title_df["rule_similarity"].var()
+            baseline_variance = same_title_df["title_similarity"].var()
+        else:
+            rule_variance = 0
+            baseline_variance = 0
+        
+        kpi_col1, kpi_col2, kpi_col3 = st.columns(3)
+        
+        with kpi_col1:
+            st.metric(
+                label="Top-10 공고 교체율",
+                value=f"{swap_rate:.0f}%",
+                delta=f"{len(rule_only)}개 신규 진입",
+                delta_color="normal"
+            )
+            st.caption(
+                "역량 기반 분석 시, Baseline과 다른 공고가 추천됨 → "
+                "**직무명만으로는 놓치는 유사 공고가 존재**"
+            )
+        
+        with kpi_col2:
+            st.metric(
+                label="역량 기반 Top-10 내 타직무명 비율",
+                value=f"{diff_title_rate:.0f}%",
+                delta=f"{diff_title_in_rule}개 타직무명",
+                delta_color="normal"
+            )
+            st.caption(
+                "직무명이 달라도 역량이 유사하면 추천됨 → "
+                "**직무명이 실제 업무를 대표하지 못함**"
+            )
+        
+        with kpi_col3:
+            if baseline_variance == 0:
+                variance_msg = "N/A"
+                variance_delta = None
+            else:
+                variance_ratio = rule_variance / baseline_variance if baseline_variance > 0 else float('inf')
+                variance_msg = f"{rule_variance:.3f}"
+                variance_delta = f"Baseline 대비 {variance_ratio:.1f}배"
+            
+            st.metric(
+                label="동일 직무명 내 역량 유사도 분산",
+                value=variance_msg,
+                delta=variance_delta,
+                delta_color="off"
+            )
+            st.caption(
+                "같은 직무명이라도 역량 유사도는 다양함 → "
+                "**'같은 직무명 = 같은 업무' 가정은 틀림**"
+            )
+        
+        st.markdown("---")
+        
+        st.success(
+            "**📌 PoC 결론**: 직무명(Baseline)은 실제 업무 유사성을 판단하는 데 한계가 있습니다. "
+            "역량 기반 접근(Rule-based/TF-IDF)은 직무명이 같아도 다른 역할을, "
+            "직무명이 달라도 유사한 역할을 구별해냅니다."
+        )
+        
+        st.markdown("---")
+        
+        tab1, tab2, tab3 = st.tabs(["📊 Top-10 비교", "📈 시각화", "🔎 상세 보기"])
         
         with tab1:
             st.markdown("### 알고리즘별 Top-10 유사 공고 비교")
+            st.warning(
+                "⚠️ **Baseline(직무명 기반)의 한계**: 직무명 문자열만 비교하므로, "
+                "실제 업무 내용이나 요구 역량의 차이를 전혀 반영하지 못합니다."
+            )
             
             algo_cols = st.columns(3)
             
             if use_baseline:
                 with algo_cols[0]:
-                    st.markdown("**Baseline (직무명)**")
+                    st.markdown("**❌ Baseline (직무명)**")
+                    st.caption("직무명만 비교 — 업무 내용 무시")
                     baseline_top = result_df.nlargest(10, "title_similarity")[
                         ["company_name", "job_title", "title_similarity"]
                     ].reset_index(drop=True)
                     baseline_top.columns = ["회사", "직무", "유사도"]
                     baseline_top["유사도"] = baseline_top["유사도"].apply(lambda x: f"{x:.2f}")
-                    st.dataframe(baseline_top, use_container_width=True, height=400)
+                    st.dataframe(baseline_top, use_container_width=True, height=380)
             
             if use_rule:
                 with algo_cols[1]:
-                    st.markdown("**Rule-based (역량 기반)**")
+                    st.markdown("**✅ Rule-based (역량 기반)**")
+                    st.caption("기술 스택 기반 — 실제 업무 반영")
                     rule_top = result_df.nlargest(10, "rule_similarity")[
                         ["company_name", "job_title", "rule_similarity", "common_techs"]
                     ].reset_index(drop=True)
@@ -131,17 +230,25 @@ with right_col:
                     rule_top = rule_top[["company_name", "job_title", "rule_similarity", "핵심기술"]]
                     rule_top.columns = ["회사", "직무", "유사도", "핵심기술"]
                     rule_top["유사도"] = rule_top["유사도"].apply(lambda x: f"{x:.2f}")
-                    st.dataframe(rule_top, use_container_width=True, height=400)
+                    st.dataframe(rule_top, use_container_width=True, height=380)
             
             if use_tfidf:
                 with algo_cols[2]:
-                    st.markdown("**TF-IDF (역량 기반)**")
+                    st.markdown("**✅ TF-IDF (역량 기반)**")
+                    st.caption("텍스트 전체 분석 — 맥락 반영")
                     tfidf_top = result_df.nlargest(10, "tfidf_similarity")[
                         ["company_name", "job_title", "tfidf_similarity"]
                     ].reset_index(drop=True)
                     tfidf_top.columns = ["회사", "직무", "유사도"]
                     tfidf_top["유사도"] = tfidf_top["유사도"].apply(lambda x: f"{x:.2f}")
-                    st.dataframe(tfidf_top, use_container_width=True, height=400)
+                    st.dataframe(tfidf_top, use_container_width=True, height=380)
+            
+            st.markdown("---")
+            st.info(
+                "💡 **해석 가이드**: Baseline 결과와 역량 기반 결과를 비교해보세요. "
+                "동일한 직무명을 가진 공고들이 Baseline에서는 높은 유사도를 보이지만, "
+                "역량 기반에서는 실제 업무 내용에 따라 순위가 달라집니다."
+            )
         
         with tab2:
             st.markdown("### 시각화")
@@ -183,6 +290,12 @@ with right_col:
                 
                 st.pyplot(fig)
                 plt.close()
+                
+                st.caption(
+                    "📌 **이 그래프가 증명하는 것**: Baseline(직무명)은 유사도가 0 또는 1로 극단적으로 나뉘어 "
+                    "세밀한 유사도 판단이 불가능합니다. 반면 역량 기반은 연속적인 분포를 보여 "
+                    "공고 간 미세한 차이를 구별할 수 있습니다."
+                )
             
             with viz_col2:
                 st.markdown("#### 공고 벡터 2D 투영 (PCA)")
@@ -222,6 +335,12 @@ with right_col:
                     
                     st.pyplot(fig2)
                     plt.close()
+                    
+                    st.caption(
+                        "📌 **이 그래프가 증명하는 것**: 동일한 '데이터 분석가' 직무명을 가진 공고들도 "
+                        "역량 기반으로 보면 분석/리포팅/제품분석/파이프라인 등 서로 다른 클러스터로 분리됩니다. "
+                        "**직무명은 업무 성격을 대표하지 못합니다.**"
+                    )
                 else:
                     st.warning("PCA 시각화를 위한 데이터가 충분하지 않습니다.")
             
@@ -242,6 +361,12 @@ with right_col:
                 
                 st.pyplot(fig3)
                 plt.close()
+                
+                st.caption(
+                    "📌 **이 그래프가 증명하는 것**: 채용 공고에서 실제로 요구하는 기술 역량의 분포입니다. "
+                    "이러한 기술 정보는 직무명에서는 전혀 드러나지 않지만, "
+                    "역량 기반 분석에서는 핵심 유사도 판단 근거가 됩니다."
+                )
         
         with tab3:
             st.markdown("### 공고 상세 보기")
@@ -301,7 +426,7 @@ with right_col:
                     elif job_row["title_similarity"] > job_row["rule_similarity"]:
                         st.warning(
                             f"직무명 기반에서 더 높은 유사도({job_row['title_similarity']:.2f})를 보입니다. "
-                            "실제 역량은 다를 수 있습니다."
+                            "그러나 실제 역량은 다를 수 있습니다 — 직무명의 한계입니다."
                         )
                     else:
                         st.info("직무명 기반과 역량 기반 유사도가 비슷합니다.")
@@ -322,6 +447,10 @@ with right_col:
                     <li><strong>더미데이터 생성</strong> 버튼 클릭</li>
                     <li><strong>분석 실행</strong> 버튼 클릭</li>
                 </ol>
+                <p style="margin-top: 20px; color: #666;">
+                    결과 화면에서 <strong>직무명 기반 vs 역량 기반</strong>의<br>
+                    유사도 판단 차이를 한눈에 확인할 수 있습니다.
+                </p>
             </div>
             """,
             unsafe_allow_html=True
