@@ -19,17 +19,18 @@ from worknet_taxonomy import (
 )
 
 st.set_page_config(
-    page_title="채용공고 역량 기반 유사도 분석 PoC",
-    page_icon="📊",
+    page_title="스킬루트 | 원하는 직무의 요구 역량 한눈에 보기",
+    page_icon="🎯",
     layout="wide"
 )
 
-st.title("📊 채용공고 역량 기반 유사도 분석 PoC")
+st.title("🎯 스킬루트")
+st.markdown("### 원하는 직무의 요구 역량 한눈에 보기")
 
 st.info(
-    "**핵심 질문**: 직무명만으로 유사한 공고를 찾는 것이 과연 정확할까요? "
-    "이 PoC는 **역량(기술 스택) 기반 접근**이 직무명 기반보다 "
-    "업무 유사성을 더 잘 설명할 수 있음을 검증합니다."
+    "**공고에서 공통 역량을 모읍니다.** "
+    "직무명만으로는 알 수 없는 실제 요구 역량을 "
+    "채용 공고에서 추출하여 비교해보세요."
 )
 
 if "dummy_data" not in st.session_state:
@@ -194,7 +195,7 @@ with right_col:
             unsafe_allow_html=True
         )
         
-        st.markdown("## 🎯 PoC 검증 요약")
+        st.markdown("## 🎯 역량 분석 요약")
         st.caption(f"📍 분석 범위: **{selected_worknet}** | 분석 공고 수: **{len(result_df)}개**")
         st.markdown("---")
         
@@ -267,8 +268,8 @@ with right_col:
         st.markdown("---")
         
         st.success(
-            "**📌 PoC 결론**: 직무명(Baseline)은 실제 업무 유사성을 판단하는 데 한계가 있습니다. "
-            "역량 기반 접근(Rule-based/TF-IDF)은 직무명이 같아도 다른 역할을, "
+            "**📌 핵심 인사이트**: 직무명만으로는 실제 업무 유사성을 판단하기 어렵습니다. "
+            "역량 기반 접근은 직무명이 같아도 다른 역할을, "
             "직무명이 달라도 유사한 역할을 구별해냅니다."
         )
         
