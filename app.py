@@ -114,6 +114,10 @@ with left_col:
             st.session_state.analysis_result = None
             st.session_state.filtered_data = None
             st.success("40개의 더미 채용공고가 생성되었습니다!")
+            
+            main_counts = st.session_state.dummy_data['worknet_main'].value_counts()
+            dist_text = " | ".join([f"{k}: {v}개" for k, v in main_counts.items()])
+            st.caption(f"📊 대분류별 분포: {dist_text}")
     
     with col2:
         if st.button("🔍 분석 실행", use_container_width=True):
