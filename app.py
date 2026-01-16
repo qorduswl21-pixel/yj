@@ -26,46 +26,45 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-/* 헤더 카드 스타일 */
-.header-card {
-    background: #ffffff;
-    border: 1px solid #e0e0e0;
+/* 히어로 영역 */
+.hero-section {
+    background: linear-gradient(135deg, #1e3a5f 0%, #3498db 100%);
+    padding: 28px 32px;
     border-radius: 12px;
-    padding: 20px 28px;
     margin-bottom: 24px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
-.header-card h1 {
+.hero-title {
+    color: #ffffff;
+    font-size: 2rem;
+    font-weight: 700;
     margin: 0 0 4px 0;
-    font-size: 1.8rem;
-    color: #1a1a2e;
 }
-.header-card .subtitle {
-    color: #555;
-    font-size: 1rem;
-    margin: 0 0 12px 0;
+.hero-subtitle {
+    color: rgba(255,255,255,0.85);
+    font-size: 1.05rem;
+    margin: 0 0 16px 0;
 }
-.header-badges {
+.hero-badges {
     display: flex;
     gap: 10px;
-    flex-wrap: wrap;
+    margin-bottom: 16px;
 }
-.badge {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: 16px;
+.hero-badge {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 20px;
     font-size: 0.85rem;
+}
+.hero-message {
+    background: rgba(243,156,18,0.15);
+    border-left: 3px solid #f39c12;
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    color: #ffffff;
     font-weight: 500;
-}
-.badge-explore {
-    background: #e8f4fd;
-    color: #1976d2;
-    border: 1px solid #bbdefb;
-}
-.badge-judge {
-    background: #fce4ec;
-    color: #c2185b;
-    border: 1px solid #f8bbd9;
+    font-size: 0.95rem;
 }
 
 /* 스텝 카드 스타일 */
@@ -73,22 +72,19 @@ st.markdown("""
     background: #fafafa;
     border: 1px solid #e8e8e8;
     border-radius: 10px;
-    padding: 16px;
-    margin-bottom: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
 }
 .step-title {
     font-size: 0.95rem;
     font-weight: 600;
     color: #333;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    margin-bottom: 8px;
 }
 .step-caption {
     font-size: 0.8rem;
     color: #666;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 /* KPI 카드 스타일 */
@@ -108,11 +104,11 @@ st.markdown("""
 
 /* 결론 박스 */
 .conclusion-box {
-    background: #e3f2fd;
+    background: #e8f4fd;
     border-left: 4px solid #1976d2;
     padding: 12px 16px;
     border-radius: 0 8px 8px 0;
-    margin: 16px 0;
+    margin: 12px 0;
 }
 .conclusion-box p {
     margin: 0;
@@ -132,12 +128,6 @@ st.markdown("""
     border: 1px solid #ffe0b2;
 }
 
-/* 테이블 헤더 강조 */
-.dataframe thead th {
-    background-color: #f5f5f5 !important;
-    font-weight: 600 !important;
-}
-
 /* 캡션 스타일 */
 .layer-caption {
     font-size: 0.82rem;
@@ -148,12 +138,15 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.markdown("""
-<div class="header-card">
-    <h1>🎯 스킬루트</h1>
-    <p class="subtitle">원하는 직무의 요구 역량 한눈에 보기</p>
-    <div class="header-badges">
-        <span class="badge badge-explore">🔍 탐색: 워크넷 직무</span>
-        <span class="badge badge-judge">📊 판단: 공고 텍스트 역량</span>
+<div class="hero-section">
+    <h1 class="hero-title">🎯 스킬루트</h1>
+    <p class="hero-subtitle">원하는 직무의 요구 역량 한눈에 보기</p>
+    <div class="hero-badges">
+        <span class="hero-badge">🔍 탐색: 워크넷 직무</span>
+        <span class="hero-badge">📊 판단: 공고 텍스트 역량</span>
+    </div>
+    <div class="hero-message">
+        💡 핵심: 직무명보다 공고 텍스트(역량)가 업무 유사성을 더 잘 설명합니다
     </div>
 </div>
 """, unsafe_allow_html=True)
